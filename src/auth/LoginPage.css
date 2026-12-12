@@ -1,0 +1,38 @@
+
+/* Forgot password link */
+.forgot-password-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: -8px;
+  margin-bottom: 20px;
+}
+
+.login-text-button {
+  display: inline-block;
+  width: auto !important;
+  padding: 0 !important;
+  border: none !important;
+  background: transparent !important;
+  color: #176b5b !important;
+  font: inherit;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  cursor: pointer;
+}
+
+.login-text-button:hover {
+  background: transparent !important;
+  color: #105446 !important;
+  text-decoration: underline;
+}
+
+/* Password recovery success message */
+.login-success {
+  margin-bottom: 16px;
+  padding: 12px 13px;
+  border-radius: 8px;
+  background: #edf8f1;
+  color: #176b3a;
+  font-size: 13px;
+  line-height: 1.6;
+}

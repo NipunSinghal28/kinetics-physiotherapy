@@ -1,0 +1,17 @@
+[functions.get-appointment-availability]
+verify_jwt = false
+
+[functions.submit-appointment-request]
+verify_jwt = false
+
+[functions.create-staff-account]
+verify_jwt = true
+
+[functions.review-appointment-request]
+verify_jwt = true
+
+[functions.invite-patient-account]
+verify_jwt = true
+
+[functions.register-patient]
+verify_jwt = true
