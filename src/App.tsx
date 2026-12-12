@@ -341,19 +341,18 @@ useEffect(() => {
   // Submit a public appointment request securely through the Edge Function
   
 // Submit a public appointment request securely through the Edge Function
+
 const handleAppointmentSubmit = async (
   event: FormEvent<HTMLFormElement>
 ) => {
-  console.log("APPOINTMENT SUBMIT HANDLER TRIGGERED");
-
   event.preventDefault();
 
   const formData = new FormData(event.currentTarget);
 
+  // Silently block automated submissions.
   if (String(formData.get("company_fax") || "").trim()) {
-  console.warn("Appointment submission blocked by honeypot.");
-  return;
-}
+    return;
+  }
 
   setAppointmentError("");
   setAppointmentSubmitted(false);
@@ -382,9 +381,6 @@ const handleAppointmentSubmit = async (
       message: appointmentData.message.trim(),
     };
 
-    console.log("Sending appointment request to Supabase...");
-    console.log("Appointment request details:", requestBody);
-
     const { data, error } = await supabase.functions.invoke(
       "submit-appointment-request",
       {
@@ -392,22 +388,42 @@ const handleAppointmentSubmit = async (
       }
     );
 
-    console.log("Supabase response:", { data, error });
-
     if (error) {
-      console.error("Supabase Edge Function error:", error);
-      throw error;
-    }
+      let backendMessage = "";
 
-    if (!data?.success) {
-      console.error("Appointment request rejected:", data);
+      // Extract the actual response returned by the Edge Function.
+      const context = (
+        error as Error & { context?: unknown }
+      ).context;
+
+      if (context instanceof Response) {
+        try {
+          const responseBody = await context.clone().json();
+
+          backendMessage =
+            responseBody?.error ||
+            responseBody?.message ||
+            responseBody?.details ||
+            "";
+        } catch {
+          // Keep the fallback message if the response is not JSON.
+        }
+      }
 
       throw new Error(
-        data?.error || "Unable to submit your appointment request."
+        backendMessage ||
+        error.message ||
+        "Unable to submit your appointment request. Please try again."
       );
     }
 
-    console.log("Appointment request submitted successfully.");
+    if (!data?.success) {
+      throw new Error(
+        data?.error ||
+        data?.message ||
+        "Unable to submit your appointment request."
+      );
+    }
 
     setAppointmentSubmitted(true);
 
@@ -1443,21 +1459,7 @@ const handleAppointmentSubmit = async (
                       {appointmentError}
                     </p>
                   )}
-                  <p style={{ color: "red", fontSize: "12px" }}>
-  Debug: {JSON.stringify({
-    appointmentSubmitting,
-    availableDoctorsLoading,
-    availableDoctorsCount: availableDoctors.length,
-    selectedTime: appointmentData.time,
-    slotsLoading,
-    buttonDisabled:
-      appointmentSubmitting ||
-      availableDoctorsLoading ||
-      availableDoctors.length === 0 ||
-      !appointmentData.time ||
-      slotsLoading
-  })}
-</p>
+                  
                   <button
                     type="submit"
                     className="appointment-submit"
