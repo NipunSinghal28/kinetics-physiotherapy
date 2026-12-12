@@ -339,72 +339,105 @@ useEffect(() => {
   };
 
   // Submit a public appointment request securely through the Edge Function
-  const handleAppointmentSubmit = async (
-    event: FormEvent<HTMLFormElement>
-  ) => {
-    event.preventDefault();
+  
+// Submit a public appointment request securely through the Edge Function
+const handleAppointmentSubmit = async (
+  event: FormEvent<HTMLFormElement>
+) => {
+  console.log("APPOINTMENT SUBMIT HANDLER TRIGGERED");
 
-    const formData = new FormData(event.currentTarget);
-    if (String(formData.get("website") || "").trim()) return;
+  event.preventDefault();
 
-    setAppointmentError("");
-    if (!appointmentSlots.some((slot) => slot.time === appointmentData.time && slot.available)) {
-      setAppointmentError("Please select an available appointment slot.");
-      return;
-    }
-    setAppointmentSubmitting(true);
+  const formData = new FormData(event.currentTarget);
 
-    try {
-      const { data, error } = await supabase.functions.invoke(
-        "submit-appointment-request",
-        {
-          body: {
-            full_name: appointmentData.name.trim(),
-            phone: appointmentData.phone.trim(),
-            email: appointmentData.email.trim(),
-            doctor_record_id: appointmentData.doctorId,
-            service: appointmentData.service,
-            preferred_date: appointmentData.date,
-            preferred_time: appointmentData.time,
-            message: appointmentData.message.trim(),
-          },
-        }
-      );
+  if (String(formData.get("company_fax") || "").trim()) {
+  console.warn("Appointment submission blocked by honeypot.");
+  return;
+}
 
-      if (error) {
-        throw error;
+  setAppointmentError("");
+  setAppointmentSubmitted(false);
+
+  if (
+    !appointmentSlots.some(
+      (slot) =>
+        slot.time === appointmentData.time && slot.available
+    )
+  ) {
+    setAppointmentError("Please select an available appointment slot.");
+    return;
+  }
+
+  setAppointmentSubmitting(true);
+
+  try {
+    const requestBody = {
+      full_name: appointmentData.name.trim(),
+      phone: appointmentData.phone.trim(),
+      email: appointmentData.email.trim(),
+      doctor_record_id: appointmentData.doctorId,
+      service: appointmentData.service,
+      preferred_date: appointmentData.date,
+      preferred_time: appointmentData.time,
+      message: appointmentData.message.trim(),
+    };
+
+    console.log("Sending appointment request to Supabase...");
+    console.log("Appointment request details:", requestBody);
+
+    const { data, error } = await supabase.functions.invoke(
+      "submit-appointment-request",
+      {
+        body: requestBody,
       }
+    );
 
-      if (!data?.success) {
-        throw new Error(
-          data?.error || "Unable to submit your appointment request."
-        );
-      }
+    console.log("Supabase response:", { data, error });
 
-      setAppointmentSubmitted(true);
-
-      setAppointmentData({
-        name: "",
-        doctorId: "",
-        phone: "",
-        email: "",
-        service: "",
-        date: "",
-        time: "",
-        message: "",
-      });
-    } catch (error) {
-      console.error("Appointment submission failed:", error);
-
-      setAppointmentError(
-        error instanceof Error
-          ? error.message
-          : "Unable to submit your request. Please try again."
-      );
-    } finally {
-      setAppointmentSubmitting(false);
+    if (error) {
+      console.error("Supabase Edge Function error:", error);
+      throw error;
     }
-  };
+
+    if (!data?.success) {
+      console.error("Appointment request rejected:", data);
+
+      throw new Error(
+        data?.error || "Unable to submit your appointment request."
+      );
+    }
+
+    console.log("Appointment request submitted successfully.");
+
+    setAppointmentSubmitted(true);
+
+    setAppointmentData({
+      name: "",
+      doctorId: "",
+      phone: "",
+      email: "",
+      service: "",
+      date: "",
+      time: "",
+      message: "",
+    });
+
+    setAppointmentSlots([]);
+    setSlotsError("");
+
+  } catch (error) {
+    console.error("Appointment submission failed:", error);
+
+    setAppointmentError(
+      error instanceof Error
+        ? error.message
+        : "Unable to submit your request. Please try again."
+    );
+
+  } finally {
+    setAppointmentSubmitting(false);
+  }
+};
 
   const closeMenu = () => setMenuOpen(false);
 
@@ -1183,13 +1216,20 @@ useEffect(() => {
               ) : (
                 <form onSubmit={handleAppointmentSubmit}>
                   <input
-                    type="text"
-                    name="website"
-                    tabIndex={-1}
-                    autoComplete="off"
-                    aria-hidden="true"
-                    style={{ position: "absolute", left: "-10000px", width: "1px", height: "1px" }}
-                  />
+  type="text"
+  name="company_fax"
+  tabIndex={-1}
+  autoComplete="new-password"
+  aria-hidden="true"
+  style={{
+    position: "absolute",
+    left: "-10000px",
+    width: "1px",
+    height: "1px",
+    opacity: 0,
+    pointerEvents: "none",
+  }}
+/>
                   <div className="form-group">
                     <label htmlFor="patient-name">Full Name *</label>
                     <input
@@ -1212,20 +1252,19 @@ useEffect(() => {
                     <div className="form-group">
                       <label htmlFor="patient-phone">Phone Number *</label>
                       <input
-                        id="patient-phone"
-                        type="tel"
-                        placeholder="Enter phone number"
-                        value={appointmentData.phone}
-                        onChange={(event) =>
-                          setAppointmentData({
-                            ...appointmentData,
-                            phone: event.target.value,
-                          })
-                        }
-                        pattern="[0-9+\-\s()]{7,20}"
-                        maxLength={20}
-                        required
-                      />
+  id="patient-phone"
+  type="tel"
+  placeholder="Enter phone number"
+  value={appointmentData.phone}
+  onChange={(event) =>
+    setAppointmentData({
+      ...appointmentData,
+      phone: event.target.value,
+    })
+  }
+  maxLength={20}
+  required
+/>
                     </div>
 
                     <div className="form-group">
@@ -1404,7 +1443,21 @@ useEffect(() => {
                       {appointmentError}
                     </p>
                   )}
-
+                  <p style={{ color: "red", fontSize: "12px" }}>
+  Debug: {JSON.stringify({
+    appointmentSubmitting,
+    availableDoctorsLoading,
+    availableDoctorsCount: availableDoctors.length,
+    selectedTime: appointmentData.time,
+    slotsLoading,
+    buttonDisabled:
+      appointmentSubmitting ||
+      availableDoctorsLoading ||
+      availableDoctors.length === 0 ||
+      !appointmentData.time ||
+      slotsLoading
+  })}
+</p>
                   <button
                     type="submit"
                     className="appointment-submit"
