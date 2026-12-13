@@ -1239,14 +1239,6 @@ function App() {
     ) : (
       <div className="doctors-grid">
         {doctors.map((doctor) => {
-          const doctorName = doctor.full_name.toLowerCase();
-
-          const doctorImage =
-            doctor.photo_url ||
-            (doctorName.includes("ravi")
-              ? clinicImages.doctorRavi
-              : null);
-
           return (
             <article className="doctor-card" key={doctor.id}>
               <div className="doctor-photo">
