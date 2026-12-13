@@ -3,10 +3,10 @@
  * Replace the files in public/images without changing component code.
  */
 export const clinicDetails = {
-  name: "Kinetics Physiotherapy",
+  name: "Kinetics Physiotherapy Centre",
   shortName: "Kinetics",
   address: "3/16 Shanti Niketan, New Delhi, India",
-  addressNote: "Replace with the clinic's complete street address before launch.",
+  addressNote: "3/16 Shanti Niketan, New Delhi, India",
   phoneDisplay: "+91 9953068446",
   phoneDial: "9953068446",
   whatsappNumber: "9953068446",
@@ -17,13 +17,13 @@ export const clinicDetails = {
 
 /** All public website imagery is served locally from public/images. */
 export const clinicImages = {
-  hero: "/images/clinic/hero.svg",
+  hero: "/images/hero-physiotherapy.png",
   about: "/images/clinic/about.svg",
   galleryClinic: "/images/clinic/gallery-clinic.svg",
   galleryCare: "/images/clinic/gallery-care.svg",
-  galleryRehab: "/images/clinic/gallery-rehab.svg",
+  galleryRehab: "/images/clinic/gallery-rehab.png",
   galleryMobility: "/images/clinic/gallery-mobility.svg",
   galleryEquipment: "/images/clinic/gallery-equipment.svg",
   doctorRavi: "/images/doctors/dr-ravi.jpg",
-  doctorNishath: "/images/doctors/dr-nishath.svg",
+  doctorNishat: "/images/doctors/dr-nishat.svg",
 };

@@ -1208,106 +1208,118 @@ function App() {
           </div>
         </section>
 
-        {/* TEAM / DOCTORS SECTION */}
-        <section className="section team-section" id="doctors">
-          <div className="container">
-            <div className="section-heading">
-              <div className="eyebrow">MEET OUR DOCTORS</div>
-              <h2>Care you can trust. People who care.</h2>
-              <p>
-                Get to know the professionals dedicated to supporting
-                your movement, rehabilitation and well-being.
-              </p>
-            </div>
+        
 
-            {doctorsLoading ? (
-              <div className="doctors-loading">
-                Loading our doctors...
+
+
+{/* TEAM / DOCTORS SECTION */}
+<section className="section team-section" id="doctors">
+  <div className="container">
+    <div className="section-heading">
+      <div className="eyebrow">MEET OUR DOCTORS</div>
+      <h2>Care you can trust. People who care.</h2>
+      <p>
+        Get to know the professionals dedicated to supporting
+        your movement, rehabilitation and well-being.
+      </p>
+    </div>
+
+    {doctorsLoading ? (
+      <div className="doctors-loading">
+        Loading our doctors...
+      </div>
+    ) : doctorsError ? (
+      <div className="doctors-empty" role="status">
+        {doctorsError}
+      </div>
+    ) : doctors.length === 0 ? (
+      <div className="doctors-empty">
+        Doctor profiles will be available soon.
+      </div>
+    ) : (
+      <div className="doctors-grid">
+        {doctors.map((doctor) => {
+          const doctorName = doctor.full_name.toLowerCase();
+
+          const doctorImage =
+            doctor.photo_url ||
+            (doctorName.includes("ravi")
+              ? clinicImages.doctorRavi
+              : null);
+
+          return (
+            <article className="doctor-card" key={doctor.id}>
+              <div className="doctor-photo">
+  {doctor.full_name.toLowerCase().includes("nishat") ? (
+    null
+  ) : (
+    <img
+      src={doctor.photo_url || clinicImages.doctorRavi}
+      alt={doctor.full_name}
+      loading="lazy"
+      onError={(event) => {
+        event.currentTarget.onerror = null;
+        event.currentTarget.src = clinicImages.doctorRavi;
+      }}
+    />
+  )}
+</div>
+
+              <div className="doctor-content">
+                <div className="doctor-designation">
+                  {doctor.designation || "Physiotherapist"}
+                </div>
+
+                <h3>{doctor.full_name}</h3>
+
+                {doctor.biography && (
+                  <p className="doctor-biography">
+                    {doctor.biography}
+                  </p>
+                )}
+
+                <div className="doctor-details">
+                  <div className="doctor-detail">
+                    <strong>Qualifications</strong>
+                    <p>
+                      {doctor.qualifications || "Details to be updated"}
+                    </p>
+                  </div>
+
+                  <div className="doctor-detail">
+                    <strong>Specializations</strong>
+                    <p>
+                      {doctor.specializations || "Details to be updated"}
+                    </p>
+                  </div>
+
+                  <div className="doctor-detail">
+                    <strong>Experience</strong>
+                    <p>
+                      {doctor.experience_years !== null &&
+                      doctor.experience_years > 0
+                        ? `${doctor.experience_years}+ years`
+                        : "Details to be updated"}
+                    </p>
+                  </div>
+                </div>
+
+                <a
+                  className="doctor-contact-link"
+                  href="#appointment"
+                >
+                  Contact the clinic <ArrowRight size={16} />
+                </a>
               </div>
-            ) : doctorsError ? (
-              <div className="doctors-empty" role="status">
-                {doctorsError}
-              </div>
-            ) : doctors.length === 0 ? (
-              <div className="doctors-empty">
-                Doctor profiles will be available soon.
-              </div>
-            ) : (
-              <div className="doctors-grid">
-                {doctors.map((doctor) => (
-                  <article className="doctor-card" key={doctor.id}>
-                    <div className="doctor-photo">
-                      <img
-                        src={
-                          doctor.photo_url ||
-                          (doctor.full_name.toLowerCase().includes("nishath")
-                            ? clinicImages.doctorNishath
-                            : clinicImages.doctorRavi)
-                        }
-                        alt={doctor.full_name}
-                        loading="lazy"
-                        onError={(event) => {
-                          event.currentTarget.onerror = null;
-                          event.currentTarget.src =
-                            doctor.full_name.toLowerCase().includes("nishath")
-                              ? clinicImages.doctorNishath
-                              : clinicImages.doctorRavi;
-                        }}
-                      />
-                    </div>
+            </article>
+          );
+        })}
+      </div>
+    )}
+  </div>
+</section>
 
-                    <div className="doctor-content">
-                      <div className="doctor-designation">
-                        {doctor.designation || "Physiotherapist"}
-                      </div>
 
-                      <h3>{doctor.full_name}</h3>
-
-                      {doctor.biography && (
-                        <p className="doctor-biography">
-                          {doctor.biography}
-                        </p>
-                      )}
-
-                      <div className="doctor-details">
-                        <div className="doctor-detail">
-                          <strong>Qualifications</strong>
-                          <p>
-                            {doctor.qualifications || "Details to be updated"}
-                          </p>
-                        </div>
-
-                        <div className="doctor-detail">
-                          <strong>Specializations</strong>
-                          <p>
-                            {doctor.specializations || "Details to be updated"}
-                          </p>
-                        </div>
-
-                        <div className="doctor-detail">
-                          <strong>Experience</strong>
-                          <p>
-                            {doctor.experience_years !== null &&
-                            doctor.experience_years > 0
-                              ? `${doctor.experience_years}+ years`
-                              : "Details to be updated"}
-                          </p>
-                        </div>
-                      </div>
-
-                      <a
-                        className="doctor-contact-link"
-                        href="#appointment"
-                      >
-                        Contact the clinic <ArrowRight size={16} />
-                      </a>
-                    </div>
-                  </article>
-                ))}
-              </div>
-            )}
-          </div>
-        </section>
 
        
         {/* GOOGLE REVIEWS SECTION */}
