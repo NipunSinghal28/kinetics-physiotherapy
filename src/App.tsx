@@ -48,30 +48,92 @@ type DoctorProfile = {
   is_active: boolean;
 };
 
+// Checks the weekday using the date components, avoiding browser
+// timezone differences.
+function isSundayDate(date: string): boolean {
+  if (!date) return false;
+
+  const [year, month, day] = date.split("-").map(Number);
+
+  if (!year || !month || !day) return false;
+
+  return (
+    new Date(Date.UTC(year, month - 1, day)).getUTCDay() === 0
+  );
+}
+
 const services = [
   {
     icon: <Activity />,
-    title: "Sports Physiotherapy",
+    title: "Advanced Manual Therapy",
     description:
-      "Rehabilitation and recovery support for sports-related injuries and physical activity.",
-  },
-  {
-    icon: <Bone />,
-    title: "Orthopaedic Physiotherapy",
-    description:
-      "Personalised care for joint pain, muscle injuries and post-operative rehabilitation.",
+      "Hands-on physiotherapy techniques used to address movement restrictions, joint concerns and soft-tissue problems.",
   },
   {
     icon: <HeartPulse />,
-    title: "Pain Management",
+    title: "Geriatric Rehabilitation",
     description:
-      "Treatment approaches designed to help manage back, neck, shoulder and other pain.",
+      "Individualised rehabilitation focused on mobility, balance, strength and independence as people age.",
+  },
+  {
+    icon: <Bone />,
+    title: "Postural Assessment & Rehabilitation",
+    description:
+      "Assessment of posture and movement patterns, followed by a plan to improve alignment and everyday function.",
+  },
+  {
+    icon: <Activity />,
+    title: "Home Physiotherapy",
+    description:
+      "Physiotherapy support at home for people who find it difficult or inconvenient to visit the clinic.",
   },
   {
     icon: <Dumbbell />,
-    title: "Strength & Rehabilitation",
+    title: "Sports Physiotherapy",
     description:
-      "Guided exercises to improve mobility, strength, balance and everyday movement.",
+      "Support for sports-related injuries, recovery, injury prevention and a safe return to physical activity.",
+  },
+  {
+    icon: <HeartPulse />,
+    title: "Post-Surgical Rehabilitation",
+    description:
+      "A guided rehabilitation approach to help restore movement, strength and function following surgery.",
+  },
+  {
+    icon: <Activity />,
+    title: "Sports Massage Therapy",
+    description:
+      "Targeted massage therapy used as part of recovery and physical-care routines for active individuals.",
+  },
+  {
+    icon: <Bone />,
+    title: "Structural Integration",
+    description:
+      "A bodywork and movement approach focused on alignment, posture and the way the body moves.",
+  },
+  {
+    icon: <HeartPulse />,
+    title: "Neuro Rehabilitation",
+    description:
+      "Rehabilitation support for people working to regain movement and everyday function after neurological conditions.",
+  },
+  {
+    icon: <Bone />,
+    title: "Ortho Rehabilitation Therapy",
+    description:
+      "Physiotherapy for musculoskeletal concerns, including joint, muscle and orthopaedic rehabilitation needs.",
+  },
+  {
+    icon: <Activity />,
+    title: "Paediatric Rehabilitation",
+    description:
+      "Rehabilitation support tailored to children's movement, developmental and functional needs.",
+  },
+  {
+    icon: <HeartPulse />,
+    title: "Women's Health",
+    description:
+      "A dedicated physiotherapy service area for women's health-related rehabilitation needs.",
   },
 ];
 
@@ -102,13 +164,13 @@ function App() {
 
   // Detect password reset URL
   const authLinkType =
-  new URLSearchParams(window.location.hash.slice(1)).get("type") ||
-  new URLSearchParams(window.location.search).get("type");
+    new URLSearchParams(window.location.hash.slice(1)).get("type") ||
+    new URLSearchParams(window.location.search).get("type");
 
-const isResetPasswordPage =
-  window.location.pathname === "/reset-password" ||
-  authLinkType === "invite" ||
-  authLinkType === "recovery";
+  const isResetPasswordPage =
+    window.location.pathname === "/reset-password" ||
+    authLinkType === "invite" ||
+    authLinkType === "recovery";
 
   // Password recovery states
   const [recoveryReady, setRecoveryReady] = useState(false);
@@ -135,50 +197,48 @@ const isResetPasswordPage =
 
   // Listen for Supabase password recovery event
   // Handle invitation acceptance and password recovery
-useEffect(() => {
-  const isPasswordSetupRoute =
-    window.location.pathname === "/reset-password";
+  useEffect(() => {
+    const isPasswordSetupRoute =
+      window.location.pathname === "/reset-password";
 
-  const linkType =
-    new URLSearchParams(window.location.hash.slice(1)).get("type") ||
-    new URLSearchParams(window.location.search).get("type");
+    const linkType =
+      new URLSearchParams(window.location.hash.slice(1)).get("type") ||
+      new URLSearchParams(window.location.search).get("type");
 
-  const {
-    data: { subscription },
-  } = supabase.auth.onAuthStateChange((event) => {
-    if (
-      event === "PASSWORD_RECOVERY" ||
-      (
-        event === "SIGNED_IN" &&
-        (
-          linkType === "invite" ||
-          linkType === "recovery" ||
-          isPasswordSetupRoute
-        )
-      )
-    ) {
-      setRecoveryReady(true);
-    }
-  });
-
-  // Also handle links whose session was established before this
-  // component subscribed to the authentication event.
-  supabase.auth.getSession().then(({ data, error }) => {
-    if (!error && data.session) {
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event) => {
       if (
-        linkType === "invite" ||
-        linkType === "recovery" ||
-        isPasswordSetupRoute
+        event === "PASSWORD_RECOVERY" ||
+        (
+          event === "SIGNED_IN" &&
+          (
+            linkType === "invite" ||
+            linkType === "recovery" ||
+            isPasswordSetupRoute
+          )
+        )
       ) {
         setRecoveryReady(true);
       }
-    }
-  });
+    });
 
-  return () => {
-    subscription.unsubscribe();
-  };
-}, []);
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (!error && data.session) {
+        if (
+          linkType === "invite" ||
+          linkType === "recovery" ||
+          isPasswordSetupRoute
+        ) {
+          setRecoveryReady(true);
+        }
+      }
+    });
+
+    return () => {
+      subscription.unsubscribe();
+    };
+  }, []);
 
   // Fetch active doctor profiles for the Our Team section
   useEffect(() => {
@@ -262,28 +322,42 @@ useEffect(() => {
   // Load doctor-specific and clinic-wide availability for the selected date.
   useEffect(() => {
     const { doctorId, date } = appointmentData;
-    setAppointmentData((current) => ({ ...current, time: "" }));
+
     setAppointmentSlots([]);
     setSlotsError("");
 
-    if (!doctorId || !date) return;
+    if (!doctorId || !date || isSundayDate(date)) {
+      setSlotsLoading(false);
+      return;
+    }
 
     let cancelled = false;
+
     const loadSlots = async () => {
       setSlotsLoading(true);
+
       try {
         const { data, error } = await supabase.functions.invoke(
           "get-appointment-availability",
           { body: { doctor_record_id: doctorId, preferred_date: date } }
         );
+
         if (error) throw error;
+
         if (!data?.success || !Array.isArray(data.slots)) {
           throw new Error(data?.error || "Unable to load appointment slots.");
         }
-        if (!cancelled) setAppointmentSlots(data.slots as AppointmentSlot[]);
+
+        if (!cancelled) {
+          setAppointmentSlots(data.slots as AppointmentSlot[]);
+        }
       } catch (error) {
         if (!cancelled) {
-          setSlotsError(error instanceof Error ? error.message : "Unable to load appointment slots.");
+          setSlotsError(
+            error instanceof Error
+              ? error.message
+              : "Unable to load appointment slots."
+          );
         }
       } finally {
         if (!cancelled) setSlotsLoading(false);
@@ -291,8 +365,11 @@ useEffect(() => {
     };
 
     void loadSlots();
-    return () => { cancelled = true; };
-  // appointmentData.time is intentionally excluded: selecting a slot must not reload availability.
+
+    return () => {
+      cancelled = true;
+    };
+  // appointmentData.time is intentionally excluded.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [appointmentData.doctorId, appointmentData.date]);
 
@@ -339,121 +416,130 @@ useEffect(() => {
   };
 
   // Submit a public appointment request securely through the Edge Function
-  
-// Submit a public appointment request securely through the Edge Function
+  const handleAppointmentSubmit = async (
+    event: FormEvent<HTMLFormElement>
+  ) => {
+    event.preventDefault();
 
-const handleAppointmentSubmit = async (
-  event: FormEvent<HTMLFormElement>
-) => {
-  event.preventDefault();
+    const formData = new FormData(event.currentTarget);
 
-  const formData = new FormData(event.currentTarget);
+    // Silently block automated submissions.
+    if (String(formData.get("company_fax") || "").trim()) {
+      return;
+    }
 
-  // Silently block automated submissions.
-  if (String(formData.get("company_fax") || "").trim()) {
-    return;
-  }
+    setAppointmentError("");
+    setAppointmentSubmitted(false);
 
-  setAppointmentError("");
-  setAppointmentSubmitted(false);
+    // Prevent Sunday appointment requests.
+    if (isSundayDate(appointmentData.date)) {
+      setAppointmentError(
+        "The clinic is closed on Sundays. Please select another date."
+      );
+      setAppointmentData((current) => ({
+        ...current,
+        date: "",
+        time: "",
+      }));
+      setAppointmentSlots([]);
+      return;
+    }
 
-  if (
-    !appointmentSlots.some(
-      (slot) =>
-        slot.time === appointmentData.time && slot.available
-    )
-  ) {
-    setAppointmentError("Please select an available appointment slot.");
-    return;
-  }
+    if (
+      !appointmentSlots.some(
+        (slot) =>
+          slot.time === appointmentData.time && slot.available
+      )
+    ) {
+      setAppointmentError("Please select an available appointment slot.");
+      return;
+    }
 
-  setAppointmentSubmitting(true);
+    setAppointmentSubmitting(true);
 
-  try {
-    const requestBody = {
-      full_name: appointmentData.name.trim(),
-      phone: appointmentData.phone.trim(),
-      email: appointmentData.email.trim(),
-      doctor_record_id: appointmentData.doctorId,
-      service: appointmentData.service,
-      preferred_date: appointmentData.date,
-      preferred_time: appointmentData.time,
-      message: appointmentData.message.trim(),
-    };
+    try {
+      const requestBody = {
+        full_name: appointmentData.name.trim(),
+        phone: appointmentData.phone.trim(),
+        email: appointmentData.email.trim(),
+        doctor_record_id: appointmentData.doctorId,
+        service: appointmentData.service,
+        preferred_date: appointmentData.date,
+        preferred_time: appointmentData.time,
+        message: appointmentData.message.trim(),
+      };
 
-    const { data, error } = await supabase.functions.invoke(
-      "submit-appointment-request",
-      {
-        body: requestBody,
-      }
-    );
-
-    if (error) {
-      let backendMessage = "";
-
-      // Extract the actual response returned by the Edge Function.
-      const context = (
-        error as Error & { context?: unknown }
-      ).context;
-
-      if (context instanceof Response) {
-        try {
-          const responseBody = await context.clone().json();
-
-          backendMessage =
-            responseBody?.error ||
-            responseBody?.message ||
-            responseBody?.details ||
-            "";
-        } catch {
-          // Keep the fallback message if the response is not JSON.
+      const { data, error } = await supabase.functions.invoke(
+        "submit-appointment-request",
+        {
+          body: requestBody,
         }
+      );
+
+      if (error) {
+        let backendMessage = "";
+
+        const context = (
+          error as Error & { context?: unknown }
+        ).context;
+
+        if (context instanceof Response) {
+          try {
+            const responseBody = await context.clone().json();
+
+            backendMessage =
+              responseBody?.error ||
+              responseBody?.message ||
+              responseBody?.details ||
+              "";
+          } catch {
+            // Keep the fallback message if the response is not JSON.
+          }
+        }
+
+        throw new Error(
+          backendMessage ||
+          error.message ||
+          "Unable to submit your appointment request. Please try again."
+        );
       }
 
-      throw new Error(
-        backendMessage ||
-        error.message ||
-        "Unable to submit your appointment request. Please try again."
+      if (!data?.success) {
+        throw new Error(
+          data?.error ||
+          data?.message ||
+          "Unable to submit your appointment request."
+        );
+      }
+
+      setAppointmentSubmitted(true);
+
+      setAppointmentData({
+        name: "",
+        doctorId: "",
+        phone: "",
+        email: "",
+        service: "",
+        date: "",
+        time: "",
+        message: "",
+      });
+
+      setAppointmentSlots([]);
+      setSlotsError("");
+
+    } catch (error) {
+      console.error("Appointment submission failed:", error);
+
+      setAppointmentError(
+        error instanceof Error
+          ? error.message
+          : "Unable to submit your request. Please try again."
       );
+    } finally {
+      setAppointmentSubmitting(false);
     }
-
-    if (!data?.success) {
-      throw new Error(
-        data?.error ||
-        data?.message ||
-        "Unable to submit your appointment request."
-      );
-    }
-
-    setAppointmentSubmitted(true);
-
-    setAppointmentData({
-      name: "",
-      doctorId: "",
-      phone: "",
-      email: "",
-      service: "",
-      date: "",
-      time: "",
-      message: "",
-    });
-
-    setAppointmentSlots([]);
-    setSlotsError("");
-
-  } catch (error) {
-    console.error("Appointment submission failed:", error);
-
-    setAppointmentError(
-      error instanceof Error
-        ? error.message
-        : "Unable to submit your request. Please try again."
-    );
-
-  } finally {
-    setAppointmentSubmitting(false);
-  }
-};
+  };
 
   const closeMenu = () => setMenuOpen(false);
 
@@ -498,12 +584,12 @@ const handleAppointmentSubmit = async (
             </div>
 
             <h1 style={{ fontSize: "26px", marginBottom: "10px" }}>
-  Set Up Your Password
-</h1>
+              Set Up Your Password
+            </h1>
 
             <p style={{ color: "#64748b", lineHeight: 1.6 }}>
-  Create a secure password to access your Kinetics Physiotherapy account.
-</p>
+              Create a secure password to access your Kinetics Physiotherapy account.
+            </p>
           </div>
 
           {passwordUpdated ? (
@@ -620,9 +706,7 @@ const handleAppointmentSubmit = async (
                   type="password"
                   placeholder="Enter your password again"
                   value={confirmPassword}
-                  onChange={(event) =>
-                    setConfirmPassword(event.target.value)
-                  }
+                  onChange={(event) => setConfirmPassword(event.target.value)}
                   minLength={8}
                   autoComplete="new-password"
                   required
@@ -723,8 +807,11 @@ const handleAppointmentSubmit = async (
             <a href="#home" onClick={closeMenu}>Home</a>
             <a href="#about" onClick={closeMenu}>About</a>
             <a href="#services" onClick={closeMenu}>Services</a>
+            <a href="#conditions" onClick={closeMenu}>Conditions</a>
             <a href="#gallery" onClick={closeMenu}>Gallery</a>
             <a href="#doctors" onClick={closeMenu}>Our Team</a>
+            <a href="#reviews" onClick={closeMenu}>Reviews</a>
+            <a href="#faqs" onClick={closeMenu}>FAQs</a>
             <a href="#contact" onClick={closeMenu}>Contact</a>
             <a href="/login" onClick={closeMenu}>Login</a>
             <a className="nav-cta" href="#appointment" onClick={closeMenu}>
@@ -809,6 +896,51 @@ const handleAppointmentSubmit = async (
           </div>
         </section>
 
+
+        {/* CLINIC HIGHLIGHTS */}
+        <section className="section highlights-section">
+          <div className="container">
+            <div className="section-heading">
+              <div className="eyebrow">THE KINETICS DIFFERENCE</div>
+              <h2>Care focused on your movement and recovery.</h2>
+              <p>
+                A patient-focused approach, with services and appointment
+                options designed around individual needs.
+              </p>
+            </div>
+
+            <div className="highlights-grid">
+              <article className="highlight-card">
+                <Activity size={28} />
+                <strong>12</strong>
+                <h3>Service Areas</h3>
+                <p>A broad range of physiotherapy and rehabilitation services.</p>
+              </article>
+
+              <article className="highlight-card">
+                <Clock3 size={28} />
+                <strong>45 min</strong>
+                <h3>Appointment Slots</h3>
+                <p>Structured appointment time slots.</p>
+              </article>
+
+              <article className="highlight-card">
+                <CheckCircle2 size={28} />
+                <strong>2</strong>
+                <h3>Daily Time Windows</h3>
+                <p>Morning and evening appointment hours.</p>
+              </article>
+
+              <article className="highlight-card">
+                <HeartPulse size={28} />
+                <strong>Patient-first</strong>
+                <h3>Individualised Care</h3>
+                <p>Care guided by individual needs and goals.</p>
+              </article>
+            </div>
+          </div>
+        </section>
+
         {/* ABOUT SECTION */}
         <section className="section about-section" id="about">
           <div className="container about-grid">
@@ -839,6 +971,27 @@ const handleAppointmentSubmit = async (
                 working to improve mobility, our aim is to support you at every
                 step of your journey.
               </p>
+
+              <div className="mission-vision-grid">
+                <article>
+                  <span className="content-kicker">OUR VISION</span>
+                  <h3>Restoring movement. Transforming lives.</h3>
+                  <p>
+                    To be a trusted and innovative physiotherapy clinic,
+                    helping people restore movement and work towards better
+                    physical health and well-being.
+                  </p>
+                </article>
+                <article>
+                  <span className="content-kicker">OUR MISSION</span>
+                  <h3>Care with compassion and expertise.</h3>
+                  <p>
+                    To provide personalised, evidence-informed care, use
+                    appropriate rehabilitation techniques, and encourage
+                    long-term wellness through education and prevention.
+                  </p>
+                </article>
+              </div>
 
               <ul className="benefit-list">
                 {benefits.map((benefit) => (
@@ -879,6 +1032,67 @@ const handleAppointmentSubmit = async (
                   </a>
                 </article>
               ))}
+            </div>
+          </div>
+        </section>
+
+        {/* CONDITIONS & TREATMENT AREAS */}
+        <section className="section conditions-section" id="conditions">
+          <div className="container">
+            <div className="section-heading">
+              <div className="eyebrow">CONDITIONS WE SUPPORT</div>
+              <h2>Care that starts with understanding your concern.</h2>
+              <p>
+                The clinic's existing website highlights the following
+                treatment areas. The right approach is decided after an
+                individual assessment.
+              </p>
+            </div>
+
+            <div className="conditions-grid">
+              {[
+                "Back Pain",
+                "Knee Pain",
+                "Frozen Shoulder",
+                "Neck & Shoulder Pain",
+                "Stroke Rehabilitation",
+                "Neurological Rehabilitation",
+              ].map((condition) => (
+                <a
+                  className="condition-chip"
+                  href="#appointment"
+                  key={condition}
+                  onClick={() =>
+                    setAppointmentData((current) => ({
+                      ...current,
+                      service: condition,
+                    }))
+                  }
+                >
+                  <CheckCircle2 size={17} />
+                  <span>{condition}</span>
+                  <ArrowRight size={15} />
+                </a>
+              ))}
+            </div>
+
+            <div className="treatment-panel">
+              <div>
+                <span className="content-kicker">TREATMENT TECHNIQUES MENTIONED BY THE CLINIC</span>
+                <h3>Approaches selected to suit the individual.</h3>
+                <p>
+                  The current clinic website specifically mentions dry
+                  needling and Class 4 Laser Therapy, alongside manual
+                  physiotherapy and rehabilitation.
+                </p>
+              </div>
+              <div className="treatment-tags">
+                <span>Dry Needling</span>
+                <span>Class 4 Laser Therapy</span>
+                <span>Manual Therapy</span>
+                <span>Sports Massage</span>
+                <span>Therapeutic Exercise</span>
+              </div>
             </div>
           </div>
         </section>
@@ -1034,9 +1248,10 @@ const handleAppointmentSubmit = async (
                         loading="lazy"
                         onError={(event) => {
                           event.currentTarget.onerror = null;
-                          event.currentTarget.src = doctor.full_name.toLowerCase().includes("nishath")
-                            ? clinicImages.doctorNishath
-                            : clinicImages.doctorRavi;
+                          event.currentTarget.src =
+                            doctor.full_name.toLowerCase().includes("nishath")
+                              ? clinicImages.doctorNishath
+                              : clinicImages.doctorRavi;
                         }}
                       />
                     </div>
@@ -1094,20 +1309,142 @@ const handleAppointmentSubmit = async (
           </div>
         </section>
 
-        {/* TESTIMONIAL SECTION */}
-        <section className="section testimonial-section">
-          <div className="container testimonial-inner">
-            <div className="eyebrow">PATIENT EXPERIENCE</div>
-            <h2>Your well-being is at the heart of our care.</h2>
+       
+        {/* GOOGLE REVIEWS SECTION */}
+        <section className="section testimonial-section" id="reviews">
+          <div className="container">
+            <div className="section-heading reviews-heading">
+              <div className="eyebrow">PATIENT EXPERIENCE</div>
+              <h2>Trusted by patients. Built on care.</h2>
+              <p>
+                A selection of feedback displayed on the clinic's existing
+                Google review feed.
+              </p>
+            </div>
 
-            <p>
-              We value every patient's journey. Genuine patient reviews and
-              testimonials will be displayed here once provided by the clinic.
+            <div className="reviews-summary">
+              <div className="reviews-stars" aria-label="Five-star review display">
+                <div className="stars-row">
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <Star key={star} size={19} fill="currentColor" />
+                  ))}
+                </div>
+                <strong>EXCELLENT</strong>
+                <span>Based on 14 reviews shown on the current website</span>
+              </div>
+              <a
+                href="https://www.google.com/search?kgmid=/g/11zy5wz0x0&hl=en-IN&q=Kinetics+Physiotherapy+Centre+-+Ortho+and+Neuro+Rehab+%26+Sports+Physiotherapy+in+Shanti+Niketan"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="button-primary"
+              >
+                Read reviews on Google <ArrowRight size={17} />
+              </a>
+            </div>
+
+            <div className="reviews-grid">
+              <article className="review-card">
+                <div className="stars-row" aria-label="Five stars">
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <Star key={star} size={16} fill="currentColor" />
+                  ))}
+                </div>
+                <p>“Experienced, thorough and professional.”</p>
+                <div className="review-author">
+                  <span>SS</span>
+                  <div><strong>Sadhna Shanker</strong><small>Posted on Google</small></div>
+                </div>
+              </article>
+
+              <article className="review-card">
+                <div className="stars-row" aria-label="Five stars">
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <Star key={star} size={16} fill="currentColor" />
+                  ))}
+                </div>
+                <p>“Understand the problem before treatment.”</p>
+                <div className="review-author">
+                  <span>BG</span>
+                  <div><strong>Binny Ghai</strong><small>Posted on Google</small></div>
+                </div>
+              </article>
+
+              <article className="review-card">
+                <div className="stars-row" aria-label="Five stars">
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <Star key={star} size={16} fill="currentColor" />
+                  ))}
+                </div>
+                <p>“Very good clinic for physiotherapy.”</p>
+                <div className="review-author">
+                  <span>SS</span>
+                  <div><strong>Sarita Singh</strong><small>Posted on Google</small></div>
+                </div>
+              </article>
+            </div>
+            <p className="reviews-disclaimer">
+              Review excerpts are reproduced from the clinic's existing
+              website review feed. The Google listing remains the source for
+              the full reviews and any updated feedback.
             </p>
+          </div>
+        </section>
 
-            <div className="testimonial-placeholder">
-              <Star size={21} />
-              <span>Patient testimonials will appear here.</span>
+
+        {/* FREQUENTLY ASKED QUESTIONS */}
+        <section className="section faq-section" id="faqs">
+          <div className="container faq-layout">
+            <div className="faq-intro">
+              <div className="eyebrow">NEED TO KNOW</div>
+              <h2>Frequently asked questions.</h2>
+              <p>
+                A few helpful details before you request an appointment.
+                For advice about a specific condition, please contact the clinic.
+              </p>
+              <a className="text-link" href="#appointment">
+                Ask about an appointment <ArrowRight size={17} />
+              </a>
+            </div>
+            <div className="faq-list">
+              <details>
+                <summary>How do I book an appointment?</summary>
+                <p>
+                  Submit the appointment request form on this website. Select
+                  an available doctor, date and time. The clinic will contact
+                  you to confirm the appointment.
+                </p>
+              </details>
+              <details>
+                <summary>Is my appointment confirmed immediately?</summary>
+                <p>
+                  No. Submitting the form sends a request. Your appointment is
+                  confirmed only after the clinic contacts you.
+                </p>
+              </details>
+              <details>
+                <summary>Do you provide home physiotherapy?</summary>
+                <p>
+                  Home Physiotherapy is listed among the clinic's services.
+                  Please contact the clinic to confirm availability and
+                  service coverage for your location.
+                </p>
+              </details>
+              <details>
+                <summary>Which conditions does the clinic support?</summary>
+                <p>
+                  The clinic website highlights back pain, knee pain, frozen
+                  shoulder, neck and shoulder pain, stroke rehabilitation and
+                  neurological rehabilitation. Treatment suitability is
+                  assessed individually.
+                </p>
+              </details>
+              <details>
+                <summary>What should I do if I need to change my appointment?</summary>
+                <p>
+                  Please contact the clinic directly so the team can help
+                  with your appointment request.
+                </p>
+              </details>
             </div>
           </div>
         </section>
@@ -1231,21 +1568,23 @@ const handleAppointmentSubmit = async (
                 </div>
               ) : (
                 <form onSubmit={handleAppointmentSubmit}>
+                  {/* Honeypot protection */}
                   <input
-  type="text"
-  name="company_fax"
-  tabIndex={-1}
-  autoComplete="new-password"
-  aria-hidden="true"
-  style={{
-    position: "absolute",
-    left: "-10000px",
-    width: "1px",
-    height: "1px",
-    opacity: 0,
-    pointerEvents: "none",
-  }}
-/>
+                    type="text"
+                    name="company_fax"
+                    tabIndex={-1}
+                    autoComplete="new-password"
+                    aria-hidden="true"
+                    style={{
+                      position: "absolute",
+                      left: "-10000px",
+                      width: "1px",
+                      height: "1px",
+                      opacity: 0,
+                      pointerEvents: "none",
+                    }}
+                  />
+
                   <div className="form-group">
                     <label htmlFor="patient-name">Full Name *</label>
                     <input
@@ -1254,10 +1593,10 @@ const handleAppointmentSubmit = async (
                       placeholder="Enter your full name"
                       value={appointmentData.name}
                       onChange={(event) =>
-                        setAppointmentData({
-                          ...appointmentData,
+                        setAppointmentData((current) => ({
+                          ...current,
                           name: event.target.value,
-                        })
+                        }))
                       }
                       maxLength={100}
                       required
@@ -1268,19 +1607,19 @@ const handleAppointmentSubmit = async (
                     <div className="form-group">
                       <label htmlFor="patient-phone">Phone Number *</label>
                       <input
-  id="patient-phone"
-  type="tel"
-  placeholder="Enter phone number"
-  value={appointmentData.phone}
-  onChange={(event) =>
-    setAppointmentData({
-      ...appointmentData,
-      phone: event.target.value,
-    })
-  }
-  maxLength={20}
-  required
-/>
+                        id="patient-phone"
+                        type="tel"
+                        placeholder="Enter phone number"
+                        value={appointmentData.phone}
+                        onChange={(event) =>
+                          setAppointmentData((current) => ({
+                            ...current,
+                            phone: event.target.value,
+                          }))
+                        }
+                        maxLength={20}
+                        required
+                      />
                     </div>
 
                     <div className="form-group">
@@ -1291,10 +1630,10 @@ const handleAppointmentSubmit = async (
                         placeholder="Enter email address"
                         value={appointmentData.email}
                         onChange={(event) =>
-                          setAppointmentData({
-                            ...appointmentData,
+                          setAppointmentData((current) => ({
+                            ...current,
                             email: event.target.value,
-                          })
+                          }))
                         }
                         maxLength={254}
                       />
@@ -1308,10 +1647,11 @@ const handleAppointmentSubmit = async (
                       id="appointment-doctor"
                       value={appointmentData.doctorId}
                       onChange={(event) =>
-                        setAppointmentData({
-                          ...appointmentData,
+                        setAppointmentData((current) => ({
+                          ...current,
                           doctorId: event.target.value,
-                        })
+                          time: "",
+                        }))
                       }
                       required
                       disabled={availableDoctorsLoading}
@@ -1347,26 +1687,27 @@ const handleAppointmentSubmit = async (
                       id="patient-service"
                       value={appointmentData.service}
                       onChange={(event) =>
-                        setAppointmentData({
-                          ...appointmentData,
+                        setAppointmentData((current) => ({
+                          ...current,
                           service: event.target.value,
-                        })
+                        }))
                       }
                       required
                     >
                       <option value="">Choose a service</option>
-                      <option value="Sports Physiotherapy">
-                        Sports Physiotherapy
-                      </option>
-                      <option value="Orthopaedic Physiotherapy">
-                        Orthopaedic Physiotherapy
-                      </option>
-                      <option value="Pain Management">
-                        Pain Management
-                      </option>
-                      <option value="Strength & Rehabilitation">
-                        Strength & Rehabilitation
-                      </option>
+                      {services.map((service) => (
+                        <option key={service.title} value={service.title}>
+                          {service.title}
+                        </option>
+                      ))}
+                      <optgroup label="Conditions / treatment concerns">
+                        <option value="Back Pain">Back Pain</option>
+                        <option value="Knee Pain">Knee Pain</option>
+                        <option value="Frozen Shoulder">Frozen Shoulder</option>
+                        <option value="Neck & Shoulder Pain">Neck & Shoulder Pain</option>
+                        <option value="Stroke Rehabilitation">Stroke Rehabilitation</option>
+                        <option value="Neurological Rehabilitation">Neurological Rehabilitation</option>
+                      </optgroup>
                       <option value="General Consultation">
                         General Consultation
                       </option>
@@ -1382,18 +1723,45 @@ const handleAppointmentSubmit = async (
                         type="date"
                         min={new Date().toLocaleDateString("en-CA")}
                         value={appointmentData.date}
-                        onChange={(event) =>
-                          setAppointmentData({
-                            ...appointmentData,
-                            date: event.target.value,
-                          })
-                        }
+                        onChange={(event) => {
+                          const selectedDate = event.target.value;
+
+                          if (selectedDate && isSundayDate(selectedDate)) {
+                            setAppointmentData((current) => ({
+                              ...current,
+                              date: "",
+                              time: "",
+                            }));
+
+                            setAppointmentSlots([]);
+                            setSlotsError("");
+
+                            setAppointmentError(
+                              "The clinic is closed on Sundays. Please select another date."
+                            );
+
+                            return;
+                          }
+
+                          setAppointmentError("");
+
+                          setAppointmentData((current) => ({
+                            ...current,
+                            date: selectedDate,
+                            time: "",
+                          }));
+                        }}
                         required
                       />
+
+                      <small className="form-hint">
+                        The clinic is closed on Sundays.
+                      </small>
                     </div>
 
                     <div className="form-group">
                       <label>Available Time Slots *</label>
+
                       {!appointmentData.doctorId || !appointmentData.date ? (
                         <small>Select a doctor and date to see available times.</small>
                       ) : slotsLoading ? (
@@ -1401,20 +1769,37 @@ const handleAppointmentSubmit = async (
                       ) : slotsError ? (
                         <small className="slot-error">{slotsError}</small>
                       ) : (
-                        <div className="appointment-slots" role="group" aria-label="Available appointment times">
+                        <div
+                          className="appointment-slots"
+                          role="group"
+                          aria-label="Available appointment times"
+                        >
                           {APPOINTMENT_SLOTS.map((time) => {
-                            const slot = appointmentSlots.find((item) => item.time === time);
+                            const slot = appointmentSlots.find(
+                              (item) => item.time === time
+                            );
+
                             const available = Boolean(slot?.available);
                             const selected = appointmentData.time === time;
+
                             return (
                               <button
                                 key={time}
                                 type="button"
                                 disabled={!available}
-                                title={!available ? (slot?.reason || "This slot is unavailable") : "Select this time"}
+                                title={
+                                  !available
+                                    ? slot?.reason || "This slot is unavailable"
+                                    : "Select this time"
+                                }
                                 aria-pressed={selected}
                                 className={`appointment-slot ${!available ? "unavailable" : ""} ${selected ? "selected" : ""}`}
-                                onClick={() => setAppointmentData((current) => ({ ...current, time }))}
+                                onClick={() =>
+                                  setAppointmentData((current) => ({
+                                    ...current,
+                                    time,
+                                  }))
+                                }
                               >
                                 {formatSlotTime(time)}
                                 {!available && <span>Booked</span>}
@@ -1423,7 +1808,10 @@ const handleAppointmentSubmit = async (
                           })}
                         </div>
                       )}
-                      <small>45-minute sessions · 9 AM–1 PM and 4 PM–8 PM</small>
+
+                      <small>
+                        45-minute sessions · 9 AM–1 PM and 4 PM–8 PM
+                      </small>
                     </div>
                   </div>
 
@@ -1438,10 +1826,10 @@ const handleAppointmentSubmit = async (
                       placeholder="Briefly describe your concern (optional)"
                       value={appointmentData.message}
                       onChange={(event) =>
-                        setAppointmentData({
-                          ...appointmentData,
+                        setAppointmentData((current) => ({
+                          ...current,
                           message: event.target.value,
-                        })
+                        }))
                       }
                       maxLength={1000}
                     />
@@ -1459,7 +1847,7 @@ const handleAppointmentSubmit = async (
                       {appointmentError}
                     </p>
                   )}
-                  
+
                   <button
                     type="submit"
                     className="appointment-submit"
@@ -1468,6 +1856,8 @@ const handleAppointmentSubmit = async (
                       availableDoctorsLoading ||
                       availableDoctors.length === 0 ||
                       !appointmentData.time ||
+                      !appointmentData.date ||
+                      isSundayDate(appointmentData.date) ||
                       slotsLoading
                     }
                   >

@@ -5,12 +5,12 @@
 export const clinicDetails = {
   name: "Kinetics Physiotherapy",
   shortName: "Kinetics",
-  address: "Shanti Niketan, New Delhi, India",
+  address: "3/16 Shanti Niketan, New Delhi, India",
   addressNote: "Replace with the clinic's complete street address before launch.",
-  phoneDisplay: "+91 88265 50453",
-  phoneDial: "+918826550453",
-  whatsappNumber: "918826550453",
-  email: "kinetic.physio2024@gmail.com",
+  phoneDisplay: "+91 9953068446",
+  phoneDial: "9953068446",
+  whatsappNumber: "9953068446",
+  email: "kinetics.physio2024@gmail.com",
   emailNote: "Clinic appointment contact email.",
   hours: "9:00 AM–1:00 PM · 4:00 PM–8:00 PM",
 };
@@ -24,6 +24,6 @@ export const clinicImages = {
   galleryRehab: "/images/clinic/gallery-rehab.svg",
   galleryMobility: "/images/clinic/gallery-mobility.svg",
   galleryEquipment: "/images/clinic/gallery-equipment.svg",
-  doctorRavi: "/images/doctors/dr-ravi.svg",
+  doctorRavi: "/images/doctors/dr-ravi.jpg",
   doctorNishath: "/images/doctors/dr-nishath.svg",
 };
