@@ -18,12 +18,12 @@ export const clinicDetails = {
 /** All public website imagery is served locally from public/images. */
 export const clinicImages = {
   hero: "/images/hero-physiotherapy.png",
-  about: "/images/clinic/about.svg",
-  galleryClinic: "/images/clinic/gallery-clinic.svg",
-  galleryCare: "/images/clinic/gallery-care.svg",
+  about: "/images/clinic/about.jpg",
+  galleryClinic: "/images/clinic/gallery-clinic.jpg",
+  galleryCare: "/images/clinic/gallery-care.jpg",
   galleryRehab: "/images/clinic/gallery-rehab.png",
-  galleryMobility: "/images/clinic/gallery-mobility.svg",
-  galleryEquipment: "/images/clinic/gallery-equipment.svg",
+  galleryMobility: "/images/clinic/gallery-mobility.jpg",
+  galleryEquipment: "/images/clinic/gallery-equipment.jpg",
   doctorRavi: "/images/doctors/dr-ravi.jpg",
   doctorNishat: "/images/doctors/dr-nishat.svg",
 };

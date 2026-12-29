@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { supabase } from "./lib/supabase";
@@ -785,9 +784,12 @@ function App() {
       <header className="header">
         <div className="container nav-container">
           <a className="brand" href="#home" onClick={closeMenu}>
-            <span className="brand-icon">
-              <Activity size={25} />
-            </span>
+            <img
+  src="/public/images/cropped-Kinetics-Physiotherapy-Centre.png"
+  alt="Kinetics Physiotherapy Centre"
+  className="brand-logo"
+/>
+
 
             <span>
               <strong>Kinetics Physiotherapy</strong>
@@ -1885,9 +1887,11 @@ function App() {
       <footer className="footer">
         <div className="container footer-inner">
           <a className="brand footer-brand" href="#home">
-            <span className="brand-icon">
-              <Activity size={23} />
-            </span>
+            <img
+  src="/public/images/cropped-Kinetics-Physiotherapy-Centre.png"
+  alt="Kinetics Physiotherapy Centre"
+  className="brand-logo"
+/>
 
             <span>
               <strong>Kinetics Physiotherapy</strong>
